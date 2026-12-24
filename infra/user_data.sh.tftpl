@@ -1,0 +1,95 @@
+#!/bin/sh
+# Lightsail runs user data after its own /bin/sh launch script, so this outer part
+# must be plain sh. It writes the real setup to a file and runs it with bash.
+cat > /root/tfadvisor-bootstrap.sh <<'BOOTSTRAP'
+#!/bin/bash
+# First-boot setup for the Terraform AI Infrastructure Advisor showcase.
+# Rendered by Terraform (templatefile); runs once as root through cloud-init.
+# The app code and /etc/tfadvisor/env (OpenAI key) are installed later by infra/deploy.sh.
+set -euxo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+# 1 GB RAM: add 1 GB of swap so pip installs and busy moments do not run out of memory.
+if [ ! -f /swapfile ]; then
+  fallocate -l 1G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+apt-get update
+apt-get install -y python3-venv caddy curl
+
+# Service user and folders. Code goes to /opt/tfadvisor/app, the venv beside it.
+id tfadvisor >/dev/null 2>&1 || useradd --system --home-dir /opt/tfadvisor --shell /usr/sbin/nologin tfadvisor
+install -d -o tfadvisor -g tfadvisor /opt/tfadvisor /opt/tfadvisor/app /opt/tfadvisor/app/reports
+install -d -m 700 -o root -g root /etc/tfadvisor
+sudo -u tfadvisor python3 -m venv /opt/tfadvisor/venv
+
+# App service: one uvicorn worker on localhost only (job status and rate limits live
+# in memory, so there must be exactly one process). Caddy is the only proxy it trusts.
+cat > /etc/systemd/system/tfadvisor.service <<'UNIT'
+[Unit]
+Description=Terraform AI Infrastructure Advisor (showcase)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/tfadvisor/app/api/main.py
+ConditionPathExists=/etc/tfadvisor/env
+
+[Service]
+User=tfadvisor
+Group=tfadvisor
+WorkingDirectory=/opt/tfadvisor/app
+EnvironmentFile=/etc/tfadvisor/env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/tfadvisor/venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-server-header
+Restart=on-failure
+RestartSec=5
+MemoryMax=800M
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/opt/tfadvisor/app/reports
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable tfadvisor.service
+
+# Caddy: automatic HTTPS from Let's Encrypt for the host name, reverse proxy to uvicorn.
+cat > /etc/caddy/Caddyfile <<'CADDY'
+${hostname} {
+	encode gzip
+
+	request_body {
+		max_size 1MB
+	}
+
+	@root path /
+	redir @root /ui/ 302
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:8000
+}
+CADDY
+systemctl enable caddy
+systemctl restart caddy
+
+install -d /var/lib/tfadvisor
+touch /var/lib/tfadvisor/bootstrap-done
+BOOTSTRAP
+bash /root/tfadvisor-bootstrap.sh > /var/log/tfadvisor-bootstrap.log 2>&1

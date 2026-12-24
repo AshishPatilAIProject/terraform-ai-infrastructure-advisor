@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terraform AI Infrastructure Advisor</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="./">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </span>
+      Terraform AI Infrastructure Advisor
+    </a>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#analyze">Analyze</a>
+      <a href="#how">How it works</a>
+      <a href="/docs" target="_blank" rel="noopener" id="navDocs" hidden>API docs</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <h1>Review Terraform for security, compliance and cost</h1>
+    <p class="lead">
+      Upload a <code>.tf</code> file, or run one of the bundled samples. Rule-based checks and OpenAI
+      agents review it in a LangGraph workflow, score the risk, and write an HTML report you can view
+      and download.
+    </p>
+    <ul class="hero-points">
+      <li><span class="dot dot-rules"></span>Deterministic rules: security, CIS / SOC2 / PCI mapping, cost</li>
+      <li><span class="dot dot-llm"></span>LLM agents: security review, advisors, summary, remediation, Terratest</li>
+      <li><span class="dot dot-route"></span>Risk-aware routing: remediation only runs when the score is high</li>
+    </ul>
+  </div>
+</section>
+
+<main class="wrap">
+
+  <!-- 1. Input -->
+  <section class="card" id="analyze" aria-labelledby="analyze-title">
+    <div class="card-head">
+      <span class="step-no">1</span>
+      <h2 id="analyze-title">Choose Terraform to review</h2>
+    </div>
+
+    <div class="choose">
+      <div class="choose-col">
+        <h3>Upload your file</h3>
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <input type="file" id="fileInput" accept=".tf" hidden>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span class="dz-title" id="dzTitle">Drop a .tf file here, or click to browse</span>
+          <span class="dz-hint" id="dzHint">Terraform HCL, up to 256 KB</span>
+        </label>
+        <button class="btn btn-primary" id="btnUpload" disabled>Analyze uploaded file</button>
+      </div>
+
+      <div class="or" aria-hidden="true"><span>or</span></div>
+
+      <div class="choose-col">
+        <h3>Use a sample file</h3>
+        <label class="field-label" for="sampleSelect">Sample</label>
+        <select id="sampleSelect" class="select"></select>
+        <p class="sample-desc" id="sampleDesc"></p>
+        <details class="sample-code">
+          <summary>View sample code</summary>
+          <pre id="sampleCode"></pre>
+        </details>
+        <button class="btn btn-primary" id="btnSample" disabled>Run with sample file</button>
+      </div>
+    </div>
+
+    <p class="limits-note" id="limitsNote" hidden></p>
+    <p class="form-error" id="formError" role="alert" hidden></p>
+  </section>
+
+  <!-- 2. Progress -->
+  <section class="card" id="progressCard" aria-labelledby="progress-title" hidden>
+    <div class="card-head">
+      <span class="step-no">2</span>
+      <h2 id="progress-title">LangGraph workflow</h2>
+      <span class="status-pill" id="statusPill">Queued</span>
+    </div>
+    <p class="muted" id="progressMeta"></p>
+
+    <ol class="pipeline" id="pipeline"></ol>
+
+    <div class="legend-row">
+      <span><span class="dot dot-rules"></span>Rule-based</span>
+      <span><span class="dot dot-llm"></span>LLM (gpt-4.1-mini)</span>
+      <span><span class="dot dot-skip"></span>Skipped by the router</span>
+    </div>
+
+    <p class="route-note" id="routeNote" hidden></p>
+    <p class="form-error" id="runError" role="alert" hidden></p>
+  </section>
+
+  <!-- 3. Results -->
+  <section class="card" id="resultsCard" aria-labelledby="results-title" hidden>
+    <div class="card-head">
+      <span class="step-no">3</span>
+      <h2 id="results-title">Results</h2>
+      <div class="actions">
+        <a class="btn btn-ghost" id="btnOpen" target="_blank" rel="noopener">Open report</a>
+        <a class="btn btn-primary" id="btnDownload">Download report</a>
+      </div>
+    </div>
+
+    <div class="tiles">
+      <div class="tile">
+        <div class="tile-label">Risk score</div>
+        <div class="tile-value" id="tScore">–</div>
+        <span class="risk-badge" id="tRisk">–</span>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Findings by severity</div>
+        <div class="sev-row">
+          <span class="sev sev-HIGH"><b id="tHigh">0</b> High</span>
+          <span class="sev sev-MEDIUM"><b id="tMed">0</b> Medium</span>
+          <span class="sev sev-LOW"><b id="tLow">0</b> Low</span>
+        </div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Findings by agent</div>
+        <div class="sev-row">
+          <span class="agent"><b id="tSec">0</b> Security</span>
+          <span class="agent"><b id="tComp">0</b> Compliance</span>
+          <span class="agent"><b id="tCost">0</b> Cost</span>
+        </div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Resources parsed</div>
+        <div class="tile-value" id="tRes">–</div>
+        <div class="tile-sub" id="tResList"></div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="findings">
+        <thead>
+          <tr><th>Severity</th><th>Finding</th><th>Category</th><th>Source</th><th class="num">Score</th></tr>
+        </thead>
+        <tbody id="findingsBody"></tbody>
+      </table>
+    </div>
+
+    <h3 class="sub-title">Report preview</h3>
+    <iframe class="report-frame" id="reportFrame" title="Generated HTML report" sandbox></iframe>
+  </section>
+
+  <!-- How it works -->
+  <section class="card" id="how" aria-labelledby="how-title">
+    <div class="card-head">
+      <h2 id="how-title">How it works</h2>
+      <div class="actions">
+        <a class="btn btn-ghost" href="architecture.html" target="_blank" rel="noopener">Open diagram in a new tab</a>
+      </div>
+    </div>
+    <p class="muted">
+      An interactive diagram of the real code path. Pick a scenario tab and press play, or click a
+      component to jump to the step where it is used.
+    </p>
+    <iframe class="arch-frame" src="architecture.html" title="Interactive architecture diagram" loading="lazy" allowfullscreen></iframe>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">Terraform AI Infrastructure Advisor · Python · LangGraph · OpenAI · FastAPI</div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

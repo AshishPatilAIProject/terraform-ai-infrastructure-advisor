@@ -7,3 +7,14 @@ __pycache__/
 
 # Virtual environment
 venv/
+
+# Terraform (infra/)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+# Real values (account, domain, IPs, state bucket) stay local; *.example files are committed
+*.tfvars
+!*.tfvars.example
+infra/backend.hcl

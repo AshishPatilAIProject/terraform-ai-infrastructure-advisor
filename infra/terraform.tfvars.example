@@ -1,0 +1,16 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+
+# Account to deploy into: aws sts get-caller-identity --query Account --output text
+aws_account_id = "123456789012"
+
+# Existing public Route 53 zone; the site becomes https://<subdomain>.<zone>
+route53_zone_name = "example.com"
+subdomain         = "tfadvisor"
+
+# Your public IP for SSH; find it with: curl https://checkip.amazonaws.com
+ssh_allowed_cidrs = ["203.0.113.7/32"]
+
+# Optional overrides (defaults shown)
+# region              = "ap-south-1"
+# bundle_id           = "micro_3_1"
+# ssh_public_key_path = "~/.ssh/id_rsa.pub"

@@ -121,6 +121,82 @@ The platform is accessible through:
 * Conditional routing
 * Dynamic execution based on infrastructure risk
 
+## Showcase UI
+
+A simple web page for trying the platform end to end. Start the API server:
+
+```bash
+uvicorn api.main:app --reload
+```
+
+Then open `http://127.0.0.1:8000/ui/` and either:
+
+* upload a Terraform (`.tf`) file and press **Analyze uploaded file**, or
+* pick a bundled sample and press **Run with sample file**.
+
+The page shows each LangGraph node as it runs, including which nodes the risk router skipped. It then shows the risk score, the findings and a preview of the HTML report, with buttons to open or download the report.
+
+Reports are not stored. Every run overwrites `reports/report.html`, and the page can open or download only the latest run's report.
+
+Every review makes live OpenAI calls, so starting one is rate limited:
+
+| Limit | Default | Environment variable |
+| --- | --- | --- |
+| Reviews per visitor per hour | 3 | `REVIEWS_PER_IP_PER_HOUR` |
+| Reviews per day, all visitors together | 20 | `REVIEWS_PER_DAY` |
+| Reviews running at the same time | 1 | `MAX_CONCURRENT_REVIEWS` |
+
+When a limit is reached, the API returns `429` with a `Retry-After` header.
+
+**How it works** at the bottom of the page embeds an interactive architecture diagram ([`ui/architecture.html`](ui/architecture.html), text version in [`docs/architecture.md`](docs/architecture.md)). It was built with the [architecture-diagram skill](https://github.com/konraddzbik/architecture-diagram-skill) and lets you step through each flow.
+
+| Method | Endpoint                         | Description                                   |
+| ------ | -------------------------------- | --------------------------------------------- |
+| GET    | /ui/                             | Showcase page                                 |
+| GET    | /api/meta                        | Samples, pipeline nodes, risk threshold       |
+| POST   | /api/jobs                        | Start a review (`terraform_file` or `sample`) |
+| GET    | /api/jobs/{id}                   | Job progress and results                      |
+| GET    | /api/reports/{id}                | View the latest run's report                  |
+| GET    | /api/reports/{id}/download       | Download the latest run's report              |
+
+## Deploy to AWS (Lightsail)
+
+The showcase runs on a single small AWS Lightsail instance (`infra/`). On it, Caddy serves HTTPS with a Let's Encrypt certificate and forwards to one uvicorn worker. A static IP and a Route 53 record in an existing zone give it the address `https://<subdomain>.<zone>/ui/`. The cost is about US$7 a month plus OpenAI usage, which the rate limits keep small.
+
+Real values (account ID, domain, your IP, state bucket name) live only in git-ignored files. Each one has a committed `*.example` template.
+
+**1. State bucket (once).** `infra/state-bucket/` creates a private S3 bucket for this project's Terraform state. The bucket blocks all public access, keeps every state version (versioning on) and requires HTTPS. It is a separate stack because a stack cannot safely own the bucket that holds its own state.
+
+```bash
+cd infra/state-bucket
+cp terraform.tfvars.example terraform.tfvars   # account id + bucket name
+terraform init
+terraform apply
+```
+
+**2. Infrastructure.**
+
+```bash
+cd infra
+cp backend.hcl.example backend.hcl             # bucket from step 1
+cp terraform.tfvars.example terraform.tfvars   # account, zone, subdomain, your IP for SSH
+terraform init -backend-config=backend.hcl
+terraform plan -out=tfadvisor.tfplan
+terraform apply tfadvisor.tfplan
+cd ..
+infra/deploy.sh                               # code + OpenAI key over SSH; rerun after code changes
+```
+
+`deploy.sh` reads `OPENAI_API_KEY` from your local `.env` and writes it to a root-only file on the server. The key never goes into Terraform state or instance user data.
+
+The state of `infra/` is stored only in this project's bucket and is not shared with any other stack. It tracks every resource this project creates:
+
+* the Lightsail instance, key pair, static IP and its attachment
+* the firewall rules
+* the A record (the Route 53 zone itself is only read)
+
+**Tear down.** Run `terraform destroy` in `infra/` first; it removes everything the project created and nothing else. Then run `terraform destroy` in `infra/state-bucket/` to delete the bucket and its stored state versions.
+
 ## REST API
 
 The platform exposes its LangGraph workflow through FastAPI.
@@ -137,16 +213,13 @@ The platform exposes its LangGraph workflow through FastAPI.
 
 ### Swagger Documentation
 
-After starting the API server:
+The interactive API docs (`/docs`, `/redoc`, `/openapi.json`) are off by default. To turn them on locally, add this line to `.env` and restart the server:
 
-```bash
-uvicorn api.main:app --reload
-
-The API will be available at `http://127.0.0.1:8000`, with interactive docs at `http://127.0.0.1:8000/docs`.
-
+```env
+ENABLE_API_DOCS=1
 ```
 
-to explore and test all API endpoints interactively.
+Then open `http://127.0.0.1:8000/docs` to explore and test all API endpoints. The page header also shows an **API docs** link.
 
 ## LangGraph Workflow Orchestration
 

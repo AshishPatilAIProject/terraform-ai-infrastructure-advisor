@@ -1,9 +1,15 @@
-from fastapi import FastAPI
+from dotenv import load_dotenv
+
+# Load .env before the modules below read their settings (rate limits, API docs).
+load_dotenv()
+
 from fastapi import (
     FastAPI,
+    Request,
     UploadFile,
     File
 )
+from fastapi.concurrency import run_in_threadpool
 
 from api.schemas import (
     TerraformReviewRequest,
@@ -16,10 +22,46 @@ from services.report_storage import (
     save_report
 )
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 
+from api.rate_limit import client_ip, limiter
+from api.ui import API_DOCS_ENABLED, router as ui_router
+
+# The interactive API docs are off unless ENABLE_API_DOCS=1 (see .env).
 app = FastAPI(
     title="Terraform AI Infrastructure Advisor",
-    version="0.3.0"
+    version="0.3.0",
+    docs_url="/docs" if API_DOCS_ENABLED else None,
+    redoc_url="/redoc" if API_DOCS_ENABLED else None,
+    openapi_url="/openapi.json" if API_DOCS_ENABLED else None
+)
+
+
+def run_review(http_request: Request, terraform_code: str):
+    """Run the whole graph synchronously, within the same limits as the UI."""
+
+    limiter.acquire(client_ip(http_request))
+
+    try:
+        return graph.invoke(
+            AnalysisState(
+                terraform_code=terraform_code
+            )
+        )
+    finally:
+        limiter.release()
+
+# Showcase UI: page at /ui, its JSON endpoints under /api
+app.include_router(ui_router)
+
+app.mount(
+    "/ui",
+    StaticFiles(
+        directory=Path(__file__).resolve().parent.parent / "ui",
+        html=True
+    ),
+    name="ui"
 )
 
 @app.get("/")
@@ -35,14 +77,14 @@ def health():
     response_model=TerraformReviewResponse
 )
 def review(
-    request: TerraformReviewRequest
+    request: TerraformReviewRequest,
+    http_request: Request
 ):
 
-    state = AnalysisState(
-        terraform_code=request.terraform_code
+    result = run_review(
+        http_request,
+        request.terraform_code
     )
-
-    result = graph.invoke(state)
 
     findings = []
 
@@ -72,6 +114,7 @@ def review(
 
 @app.post("/review/file")
 async def review_file(
+    http_request: Request,
     terraform_file: UploadFile = File(...)
 ):
 
@@ -79,11 +122,11 @@ async def review_file(
         await terraform_file.read()
     ).decode("utf-8")
 
-    state = AnalysisState(
-        terraform_code=terraform_code
+    result = await run_in_threadpool(
+        run_review,
+        http_request,
+        terraform_code
     )
-
-    result = graph.invoke(state)
 
     findings = []
 
@@ -116,6 +159,7 @@ async def review_file(
     "/review/file/report"
 )
 async def review_file_report(
+    http_request: Request,
     terraform_file: UploadFile = File(...)
 ):
 
@@ -123,11 +167,11 @@ async def review_file_report(
         await terraform_file.read()
     ).decode("utf-8")
 
-    state = AnalysisState(
-        terraform_code=terraform_code
+    result = await run_in_threadpool(
+        run_review,
+        http_request,
+        terraform_code
     )
-
-    result = graph.invoke(state)
 
     report_path = save_report(
         result["report_html"]

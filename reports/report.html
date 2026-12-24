@@ -394,7 +394,7 @@ pre {
     </h2>
 
     <div>
-    Overall Risk: HIGH<br><br>Top Risks:<br>* S3 Bucket Missing Encryption (Severity: HIGH, Score: 10)<br>* Security Group Allows Open SSH Access (Severity: HIGH, Score: 10)<br><br>Business Impact:<br>Unencrypted S3 buckets and unrestricted SSH access expose data to unauthorized access and potential breaches, increasing the risk of data loss, regulatory non-compliance, and operational disruption. Medium-severity gaps in compliance frameworks (CIS, SOC2, PCI) may result in audit failures and legal penalties. Inefficient resource configurations lead to elevated operational costs.<br><br>Recommended Action:<br>Implement encryption on all S3 buckets immediately and restrict SSH access by tightening security group rules. Enable S3 bucket versioning and public access blocks to enhance data protection. Address compliance gaps by aligning configurations with CIS, SOC2, and PCI standards. Review and optimize EC2 instance sizes and apply lifecycle policies and intelligent tiering to minimize storage costs.
+    Overall Risk: HIGH<br><br>Top Risks:<br>* S3 Bucket Missing Encryption (Severity: HIGH, Score: 10)<br>* Security Group Allows Open SSH Access (Severity: HIGH, Score: 10)<br>* S3 Bucket Versioning Not Enabled (Severity: MEDIUM, Score: 5)<br>* S3 Bucket Without Public Access Block (Severity: MEDIUM, Score: 5)<br><br>Business Impact:<br>Critical data exposed due to lack of encryption and public access controls increases risk of data breaches. Open SSH access permits potential unauthorized remote access. Compliance with CIS, SOC2, and PCI standards is jeopardized, potentially leading to regulatory penalties and reputational damage. Performance and cost inefficiencies arise from suboptimal resource configurations.<br><br>Recommended Action:<br>Implement encryption on all S3 buckets immediately. Enable versioning and establish public access blocks to secure data. Restrict SSH access through security group rules to trusted IPs only. Address compliance gaps by aligning configurations with regulatory frameworks. Review EC2 instance sizes and storage tiers to optimize costs.
 </div>
 
 </div>
@@ -466,7 +466,7 @@ pre {
             <td class="severity-medium">
                 MEDIUM
             </td>
-            <td>S3 Bucket Without Versioning</td>
+            <td>S3 Bucket Versioning Not Enabled</td>
             <td>
     <span class="category-badge">
         s3_versioning
@@ -660,36 +660,28 @@ pre {
 
             <div class="markdown">
                 <h2>Compliance Overview</h2>
-<p>The current Terraform infrastructure exhibits several medium-severity compliance gaps across key security frameworks—CIS AWS Foundations, SOC2, and PCI-DSS. These findings indicate areas where security best practices and control requirements are not fully met, potentially exposing the environment to increased risk. Remediation is necessary to align with industry standards, strengthen governance, and reduce the likelihood of audit failures or security incidents.</p>
+<p>The current Terraform infrastructure exhibits several medium-severity compliance findings spanning key industry frameworks. These issues indicate gaps in security controls and operational practices that affect foundational cloud security posture, data protection, and access management. Addressing these will strengthen governance, reduce risk exposure, and better align with regulatory and industry requirements.</p>
 <h2>Framework Impact</h2>
 <ul>
 <li>
-<p><strong>CIS AWS Foundations:</strong> Controls 2.1, 3.1, 3.2, and 4.1 are impacted, indicating deficiencies in identity and access management, logging and monitoring, and secure configuration enforcement. This weakens the foundational security posture and may allow unauthorized access or impede visibility into system activities.</p>
+<p><strong>CIS AWS Foundations:</strong> Findings related to controls 2.1, 3.1, 3.2, and 4.1 highlight weaknesses in asset inventory, network configurations, and monitoring. These gaps can permit unauthorized access and hinder timely detection of security incidents.</p>
 </li>
 <li>
-<p><strong>SOC2:</strong> Controls CC6.1, CC6.6, CC6.7, and CC7.2 relate to the common criteria for security, including system access, monitoring, and change management processes. Non-compliance can undermine organizational policies to protect customer data, potentially affecting trust and contractual obligations.</p>
+<p><strong>SOC2:</strong> Medium impacts on controls CC6.1, CC6.6, CC6.7, and CC7.2 reveal deficiencies in logical access controls, change management, and system monitoring. This increases the risk of non-compliance with SOC2 requirements around confidentiality, integrity, and availability.</p>
 </li>
 <li>
-<p><strong>PCI-DSS:</strong> Controls 1.2, 10.5, 3.5, and 7.1 involve secure network architecture, logging, protection of stored cardholder data, and access control. Gaps here pose risks to payment data confidentiality and integrity, increasing vulnerability to data breaches and financial penalties.</p>
+<p><strong>PCI-DSS:</strong> Issues identified in controls 1.2, 10.5, 3.5, and 7.1 suggest inadequate security around cardholder data environments, logging and monitoring, cryptographic key management, and access control. If unresolved, these gaps could compromise payment data security and result in PCI compliance failure.</p>
 </li>
 </ul>
 <h2>Audit Risk</h2>
-<p>If these findings remain unresolved, audits will likely identify significant control deficiencies across critical domains. This can lead to:</p>
-<ul>
-<li>Formal audit exceptions or non-conformance reports.</li>
-<li>Increased scrutiny from regulators and auditors on security governance.</li>
-<li>Potential loss of certifications or attestation validity.</li>
-<li>Heightened risk of data breaches, regulatory fines, and reputational damage.</li>
-</ul>
-<p>The medium severity suggests that while risks are not immediately critical, ignoring them could escalate exposure over time.</p>
+<p>If these medium-severity findings are not remediated prior to an audit, the organization may face significant challenges demonstrating effective control implementation. Auditors are likely to raise observations or adverse findings, increasing the risk of compliance violations, financial penalties, and reputational damage. These gaps could also expose the environment to security incidents, which in turn affect audit outcomes and stakeholder trust.</p>
 <h2>Recommended Priorities</h2>
 <ul>
-<li>Enforce strict identity and access management controls per CIS requirements, including least privilege and multi-factor authentication.</li>
-<li>Implement comprehensive logging and monitoring solutions to capture and analyze system and network activities.</li>
-<li>Strengthen network segmentation and firewall configurations to comply with PCI-DSS network security standards.</li>
-<li>Secure storage and encryption of sensitive payment data to meet PCI controls.</li>
-<li>Enhance change management policies and process automation to ensure SOC2 control compliance.</li>
-<li>Conduct regular compliance reviews and automated scans to continuously identify and remediate policy violations.</li>
+<li>Enhance visibility and management of AWS assets and configurations to meet CIS Foundations baseline.</li>
+<li>Strengthen logical access control and change management processes in alignment with SOC2 requirements.</li>
+<li>Implement robust logging, monitoring, and alerting mechanisms to detect unauthorized activity timely.</li>
+<li>Improve encryption key management and restrict access to cardholder data environments per PCI-DSS standards.</li>
+<li>Conduct regular compliance reviews and automated checks integrated into Terraform workflows to prevent future drift.</li>
 </ul>
             </div>
 
@@ -791,26 +783,33 @@ pre {
 
         <div class="markdown">
             <h2>Cost Overview</h2>
-<p>The current AWS infrastructure shows opportunities to optimize storage and compute expenses. Storage costs are elevated due to missing lifecycle management and the absence of automated tiering for infrequently accessed data in S3. Additionally, compute resources include a medium to large EC2 instance that may not align optimally with actual utilization patterns. Overall, there is room to improve cost efficiency without compromising performance or availability.</p>
+<p>The current AWS infrastructure exhibits moderate opportunities for cost optimization, primarily focusing on storage and compute resources. While the overall risk level is low to medium, addressing identified inefficiencies can result in meaningful cost savings and improved resource utilization without impacting operational performance.</p>
 <h2>Cost Optimization Opportunities</h2>
 <ol>
 <li>
-<p><strong>S3 Lifecycle Policy Implementation:</strong> Currently, S3 buckets lack lifecycle policies to transition objects from Standard storage to more cost-effective classes such as Infrequent Access (IA) or Glacier. Enabling lifecycle policies for infrequently accessed data can significantly reduce storage costs over time.</p>
+<p><strong>S3 Lifecycle Policy Missing:</strong> Many S3 buckets lack lifecycle policies to transition infrequently accessed data to more cost-effective storage tiers. This leads to unnecessary expenditure on standard storage classes for long-lived, rarely accessed objects.</p>
 </li>
 <li>
-<p><strong>S3 Intelligent Tiering Enablement:</strong> Automatic storage cost optimization is not leveraged as S3 Intelligent Tiering is not configured. This feature dynamically moves objects between tiers based on access patterns, minimizing manual management and ensuring cost efficiency.</p>
+<p><strong>S3 Intelligent Tiering Not Configured:</strong> The absence of S3 Intelligent Tiering means storage costs are not being automatically optimized based on usage patterns. Enabling this feature allows automatic moves between access tiers, minimizing manual intervention and reducing storage spend over time.</p>
 </li>
 <li>
-<p><strong>EC2 Right-Sizing:</strong> An EC2 instance type <code>m5.4xlarge</code> is identified, which may be oversized given its observed CPU and memory usage. Rightsizing instances to a more appropriate size can optimize compute costs and improve resource utilization.</p>
+<p><strong>Potentially Oversized EC2 Instance:</strong> An actively running m5.4xlarge instance may be larger than required for its workload. Without proper monitoring and assessment of CPU and memory utilization, excess capacity results in higher than necessary compute costs.</p>
 </li>
 </ol>
 <h2>Estimated Business Impact</h2>
-<p>Adopting these recommendations will lead to more efficient use of cloud spend by aligning storage and compute resources with actual usage patterns. Operationally, automated lifecycle management and tiering reduce administrative overhead and lower the risk of storage waste. Right-sizing EC2 instances can improve application cost efficiency without degrading performance, supporting better financial stewardship and ensuring budget adherence.</p>
+<p>Implementing lifecycle policies and intelligent tiering for S3 can significantly lower storage expenses by ensuring data is stored in the most appropriate, cost-effective tier. This reduces wasteful spending on high-cost storage for dormant data sets.</p>
+<p>Rightsizing the EC2 instance can reduce compute costs without adversely affecting performance, improving cost efficiency and resource utilization. Together, these measures contribute to a leaner cloud environment, enhancing financial stewardship and operational agility.</p>
 <h2>Recommended Priorities</h2>
 <ol>
-<li>Implement S3 lifecycle policies for transitioning older or rarely accessed objects to cheaper storage classes.</li>
-<li>Enable S3 Intelligent Tiering to automate ongoing storage cost optimization.</li>
-<li>Conduct utilization analysis for the <code>m5.4xlarge</code> instance and adjust the instance size accordingly for cost and performance balance.</li>
+<li>
+<p><strong>Review EC2 Utilization:</strong> Analyze CPU and memory metrics for the m5.4xlarge instance to determine appropriate sizing and consider resizing, stopping, or replacing as needed.</p>
+</li>
+<li>
+<p><strong>Configure S3 Lifecycle Policies:</strong> Establish lifecycle rules to transition older or infrequently accessed objects to lower-cost storage classes such as S3 Standard-IA or Glacier.</p>
+</li>
+<li>
+<p><strong>Enable S3 Intelligent Tiering:</strong> Activate Intelligent Tiering on suitable S3 buckets to automate cost optimization based on access patterns, reducing manual management overhead.</p>
+</li>
 </ol>
         </div>
 
@@ -837,7 +836,7 @@ pre {
     <div>
     
         <div>
-            Finding: S3 Bucket Missing Encryption  <br>Risk: Data stored in unencrypted buckets is vulnerable to unauthorized access and data breaches.  <br>Terraform Fix:  <br>```hcl<br>resource "aws_s3_bucket" "example" {<br>  bucket = "my-bucket"<br>  server_side_encryption_configuration {<br>    rule {<br>      apply_server_side_encryption_by_default {<br>        sse_algorithm = "AES256"<br>      }<br>    }<br>  }<br>}<br>```<br><br>Finding: Security Group Allows Open SSH Access  <br>Risk: Allowing SSH access from 0.0.0.0/0 exposes resources to brute force attacks and unauthorized access.  <br>Terraform Fix:  <br>```hcl<br>resource "aws_security_group" "ssh" {<br>  name = "restrict-ssh"<br><br>  ingress {<br>    from_port   = 22<br>    to_port     = 22<br>    protocol    = "tcp"<br>    cidr_blocks = ["203.0.113.0/24"]  # Restrict to trusted IP range<br>  }<br>}<br>```<br><br>Finding: S3 Bucket Without Versioning  <br>Risk: Lack of versioning increases risk of permanent data loss from accidental deletion or overwrites.  <br>Terraform Fix:  <br>```hcl<br>resource "aws_s3_bucket_versioning" "example" {<br>  bucket = aws_s3_bucket.example.id<br>  versioning_configuration {<br>    status = "Enabled"<br>  }<br>}<br>```<br><br>Finding: S3 Bucket Without Public Access Block  <br>Risk: Public access can expose sensitive data leading to data leaks and compliance violations.  <br>Terraform Fix:  <br>```hcl<br>resource "aws_s3_bucket_public_access_block" "example" {<br>  bucket = aws_s3_bucket.example.id<br><br>  block_public_acls       = true<br>  block_public_policy     = true<br>  ignore_public_acls      = true<br>  restrict_public_buckets = true<br>}<br>```<br><br>Finding: CIS Compliance Impact  <br>Risk: Non-compliance with CIS standards increases security risks and potential regulatory penalties.  <br>Terraform Fix:  <br>Implement CIS benchmark controls such as enabling logging, encryption, least privilege, and secure configurations across resources. For example, enable CloudTrail:  <br>```hcl<br>resource "aws_cloudtrail" "cis_compliance" {<br>  name                          = "cis-cloudtrail"<br>  s3_bucket_name                = aws_s3_bucket.example.bucket<br>  include_global_service_events = true<br>  is_multi_region_trail         = true<br>  enable_logging                = true<br>}<br>```<br><br>Finding: SOC2 Compliance Impact  <br>Risk: Failure to meet SOC2 controls may affect data integrity, confidentiality, and processing availability.  <br>Terraform Fix:  <br>Adopt automated monitoring, access controls, encryption, and incident response. Example enabling encryption and access logging on S3:  <br>```hcl<br>resource "aws_s3_bucket" "example" {<br>  bucket = "soc2-secure-bucket"<br>  server_side_encryption_configuration {<br>    rule {<br>      apply_server_side_encryption_by_default {<br>        sse_algorithm = "AES256"<br>      }<br>    }<br>  }<br>  logging {<br>    target_bucket = aws_s3_bucket.logs.bucket<br>    target_prefix = "log/"<br>  }<br>}<br>```<br><br>Finding: PCI Compliance Impact  <br>Risk: PCI non-compliance may lead to penalties and increased vulnerability to payment data breaches.  <br>Terraform Fix:  <br>Enforce encryption at rest and in transit, strong access policies, and logging. Example enforcing encryption and limiting network access:  <br>```hcl<br>resource "aws_s3_bucket" "pci_compliant" {<br>  bucket = "pci-data-bucket"<br>  server_side_encryption_configuration {<br>    rule {<br>      apply_server_side_encryption_by_default {<br>        sse_algorithm = "AES256"<br>      }<br>    }<br>  }<br>  bucket_policy = jsonencode({<br>    Version = "2012-10-17"<br>    Statement = [{<br>      Effect    = "Deny"<br>      Principal = "*"<br>      Action    = "s3:*"<br>      Resource  = [<br>        "arn:aws:s3:::pci-data-bucket",<br>        "arn:aws:s3:::pci-data-bucket/*"<br>      ]<br>      Condition = {<br>        NotIpAddress = {<br>          "aws:SourceIp" = "10.0.0.0/16"<br>        }<br>      }<br>    }]<br>  })<br>}<br>```<br><br>Finding: Potentially Oversized EC2 Instance  <br>Risk: Oversized instances increase costs without corresponding performance benefits.  <br>Terraform Fix:  <br>Right-size the EC2 instance by selecting appropriate instance type according to workload:  <br>```hcl<br>resource "aws_instance" "example" {<br>  ami           = "ami-0123456789abcdef0"<br>  instance_type = "t3.medium"  # smaller instance to reduce cost<br>}<br>```<br><br>Finding: S3 Lifecycle Policy Missing  <br>Risk: Without lifecycle policies, data accumulates increasing storage costs and retention risks.  <br>Terraform Fix:  <br>Implement lifecycle policy to transition or expire old objects:  <br>```hcl<br>resource "aws_s3_bucket_lifecycle_configuration" "example" {<br>  bucket = aws_s3_bucket.example.id<br><br>  rule {<br>    id     = "ExpireOldObjects"<br>    status = "Enabled"<br><br>    expiration {<br>      days = 365<br>    }<br>  }<br>}<br>```<br><br>Finding: S3 Intelligent Tiering Not Configured  <br>Risk: Missing intelligent tiering causes inefficient storage cost management.  <br>Terraform Fix:  <br>Enable intelligent tiering for cost optimization:  <br>```hcl<br>resource "aws_s3_bucket_lifecycle_configuration" "example" {<br>  bucket = aws_s3_bucket.example.id<br><br>  rule {<br>    id     = "IntelligentTiering"<br>    status = "Enabled"<br><br>    filter {}<br><br>    transition {<br>      days          = 30<br>      storage_class = "INTELLIGENT_TIERING"<br>    }<br>  }<br>}<br>```
+            Finding: S3 Bucket Missing Encryption<br><br>Risk: Data stored in the bucket can be accessed without encryption, risking data breaches and non-compliance with security standards.<br><br>Terraform Fix:<br>```hcl<br>resource "aws_s3_bucket" "example" {<br>  bucket = "my-bucket"<br>  <br>  server_side_encryption_configuration {<br>    rule {<br>      apply_server_side_encryption_by_default {<br>        sse_algorithm = "AES256"<br>      }<br>    }<br>  }<br>}<br>```<br><br>---<br><br>Finding: Security Group Allows Open SSH Access<br><br>Risk: Allows unrestricted SSH access from the internet, exposing instances to unauthorized access and brute force attacks.<br><br>Terraform Fix:<br>```hcl<br>resource "aws_security_group_rule" "restrict_ssh" {<br>  type              = "ingress"<br>  from_port         = 22<br>  to_port           = 22<br>  protocol          = "tcp"<br>  cidr_blocks       = ["10.0.0.0/24"]  # Restrict to trusted IP range<br>  security_group_id = aws_security_group.sg.id<br>}<br>```<br><br>---<br><br>Finding: S3 Bucket Versioning Not Enabled<br><br>Risk: Without versioning, objects can be accidentally deleted or overwritten, resulting in data loss.<br><br>Terraform Fix:<br>```hcl<br>resource "aws_s3_bucket_versioning" "example" {<br>  bucket = aws_s3_bucket.example.id<br>  versioning_configuration {<br>    status = "Enabled"<br>  }<br>}<br>```<br><br>---<br><br>Finding: S3 Bucket Without Public Access Block<br><br>Risk: Public access to bucket may inadvertently expose sensitive data.<br><br>Terraform Fix:<br>```hcl<br>resource "aws_s3_bucket_public_access_block" "example" {<br>  bucket = aws_s3_bucket.example.id<br><br>  block_public_acls       = true<br>  block_public_policy     = true<br>  ignore_public_acls      = true<br>  restrict_public_buckets = true<br>}<br>```<br><br>---<br><br>Finding: CIS Compliance Impact<br><br>Risk: Non-adherence to CIS best practices can lead to vulnerabilities and increased attack surface.<br><br>Terraform Fix: Implement CIS benchmark modules or configurations for AWS, for example:<br>```hcl<br>module "cis_aws_foundations" {<br>  source  = "cloudposse/cis-aws-foundations-baseline/aws"<br>  version = "x.y.z"<br><br>  # Define necessary variables and enable resources accordingly<br>}<br>```<br><br>---<br><br>Finding: SOC2 Compliance Impact<br><br>Risk: Failure to meet SOC2 controls risks data security, privacy, and operational integrity.<br><br>Terraform Fix: Integrate security controls and monitoring aligned with SOC2 requirements, e.g., enforce encryption, access controls, and logging.<br><br>---<br><br>Finding: PCI Compliance Impact<br><br>Risk: Non-compliance with PCI standards can lead to credit card data breaches and penalties.<br><br>Terraform Fix: Enable encryption, logging, and proper network segregation following PCI DSS requirements in Terraform.<br><br>---<br><br>Finding: Potentially Oversized EC2 Instance<br><br>Risk: Using larger-than-needed instances increases costs unnecessarily.<br><br>Terraform Fix:<br>```hcl<br>resource "aws_instance" "example" {<br>  ami           = "ami-0c55b159cbfafe1f0"<br>  instance_type = "t3.medium"  # Adjust instance size based on workload requirements<br>}<br>```<br><br>---<br><br>Finding: S3 Lifecycle Policy Missing<br><br>Risk: Objects may remain in expensive storage classes, increasing storage costs.<br><br>Terraform Fix:<br>```hcl<br>resource "aws_s3_bucket_lifecycle_configuration" "example" {<br>  bucket = aws_s3_bucket.example.id<br><br>  rule {<br>    id     = "expire-objects"<br>    status = "Enabled"<br><br>    expiration {<br>      days = 365<br>    }<br>  }<br>}<br>```<br><br>---<br><br>Finding: S3 Intelligent Tiering Not Configured<br><br>Risk: Storage costs may remain high without automatic data tiering.<br><br>Terraform Fix:<br>```hcl<br>resource "aws_s3_bucket" "example" {<br>  bucket = "my-bucket"<br><br>  lifecycle_rule {<br>    id      = "IntelligentTiering"<br>    enabled = true<br><br>    transition {<br>      days          = 30<br>      storage_class = "INTELLIGENT_TIERING"<br>    }<br>  }<br>}<br>```
         </div>
         
 </div>
@@ -855,34 +854,34 @@ package test
 
 import (
 	"testing"
-	"os"
+	"os/exec"
 	"path/filepath"
 
 	"github.com/gruntwork-io/terratest/modules/terraform"
 	"github.com/stretchr/testify/assert"
 )
 
-func TestTerraformModule(t *testing.T) {
+func TestTerraformCode(t *testing.T) {
 	t.Parallel()
 
-	// Construct the terraform options with default retryable errors to handle the most common retryable errors in terraform testing.
-	terraformOptions := &terraform.Options{
-		// The path to where your Terraform code is located
-		TerraformDir: filepath.Join(".", "path-to-terraform-code"),
+	// Define the path to the Terraform code to test
+	terraformDir := filepath.Join("path", "to", "terraform", "code")
 
-		// Variables to pass to our Terraform code using -var options
-		// Vars: map[string]interface{}{},
+	// Configure Terraform options with default retryable errors to handle common errors in testing.
+	opts := &terraform.Options{
+		TerraformDir: terraformDir,
 	}
 
-	// At the end of the test, run `terraform destroy` to clean up any resources that were created
-	defer terraform.Destroy(t, terraformOptions)
+	// At the end of the test, run `terraform destroy` to clean up any resources that were created.
+	defer terraform.Destroy(t, opts)
 
-	// This will run `terraform init` and `terraform apply` and fail the test if there are any errors
-	terraform.InitAndApply(t, terraformOptions)
+	// Run `terraform init` and `terraform apply` and fail the test if there are any errors.
+	terraform.InitAndApply(t, opts)
 
-	// Add tests here to validate your Terraform resources
-	// For example, you can get the output values and assert their values
-	// output := terraform.Output(t, terraformOptions, "output_name")
+	// Optionally, add assertions here to validate the Terraform outputs or resource properties.
+	//
+	// For example, to get output variables, you can do:
+	// output := terraform.Output(t, opts, "output_name")
 	// assert.Equal(t, "expected_value", output)
 }
 ```</pre>
