@@ -2,7 +2,7 @@
 
 The interactive version of this document is [`ui/architecture.html`](../ui/architecture.html). It is served at `/ui/architecture.html` and embedded in the showcase UI under "How it works". This file covers the same content as text.
 
-The diagram is grounded in the code at commit `8aacfee`. The showcase UI files (`api/ui.py`, `api/rate_limit.py`, `ui/*`) and the changes to `api/main.py` were not committed when the diagram was drawn. Their evidence links therefore resolve only after those files are committed and `SOURCE.commit` in `ui/architecture.html` is updated to that commit.
+The diagram is grounded in the code at commit `24a45fc`, which includes the showcase UI and rate limiting.
 
 ## Components
 
@@ -77,7 +77,7 @@ This path is the same as the high-risk one except that the remediation plan is s
 
 The LLM's output varies between runs, so the same file can score differently and take a different route.
 
-## Evidence (commit `8aacfee`, plus the uncommitted UI files)
+## Evidence (commit `24a45fc`)
 
 | Component | Source |
 |---|---|
