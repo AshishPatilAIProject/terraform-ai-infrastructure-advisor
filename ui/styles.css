@@ -44,7 +44,8 @@ code, pre { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; }
 .topnav { display: flex; gap: 20px; }
 .topnav a { color: #cbd5e1; text-decoration: none; font-size: 14px; }
 .topnav a:hover { color: #fff; }
-.nav-gh { display: inline-flex; align-items: center; gap: 6px; }
+.gh-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; padding: 8px 14px; border: 1px solid rgba(255, 255, 255, .25); border-radius: 8px; color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; background: rgba(255, 255, 255, .06); }
+.gh-btn:hover { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .4); }
 
 .hero { background: linear-gradient(180deg, var(--navy) 0%, #1e293b 100%); color: #e2e8f0; padding: 36px 0 44px; }
 .hero h1 { color: #fff; font-size: 30px; line-height: 1.2; margin: 0 0 12px; }
